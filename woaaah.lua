@@ -25,6 +25,7 @@ local Window = WindUI:CreateWindow({
 -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- --
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local AdminEvent = ReplicatedStorage:WaitForChild("Events"):WaitForChild("AdminEvent")
 -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- --
 local SettingsTab = Window:Tab({
     Title = "Settings",
@@ -67,6 +68,17 @@ local MainTab = Window:Tab({
     Icon = "play",
     Locked = false,
 })
+
+local M_InfiniteTapes = MainTab:Button({
+    Title = "Infinite Tapes",
+    Desc = "Gives you infinite tapes",
+    Locked = false,
+    Callback = function()
+        AdminEvent:FireServer("GiveTapes", math.huge)
+    end
+})
+
+MainTab:Divider()
 
 local M_CardWarning = MainTab:Paragraph({
     Title = "Card Voting Warning",
@@ -167,9 +179,6 @@ local M_CardButton = MainTab:Button({
         
         print("firing events for teh card:", selectedCardModule)
         
-        local Events = ReplicatedStorage:WaitForChild("Events")
-        local AdminEvent = Events:WaitForChild("AdminEvent")
-        
         AdminEvent:FireServer("ClearCardPool", selectedCardModule)
         task.wait(0.1)
         AdminEvent:FireServer("AddCardToVote", selectedCardModule)
@@ -180,7 +189,7 @@ local M_CardButton = MainTab:Button({
 
 MainTab:Divider()
 
-local stupidbomb = false
+local smokeBombRunning = false
 
 local M_SmokeBombToggle = MainTab:Toggle({
     Title = "Twisteds Fear Me",
@@ -188,11 +197,11 @@ local M_SmokeBombToggle = MainTab:Toggle({
     Type = "Toggle",
     Value = false,
     Callback = function(state) 
-        stupidbomb = state
+        smokeBombRunning = state
         
         if state then
             task.spawn(function()
-                while stupidbomb do
+                while smokeBombRunning do
                     local player = Players.LocalPlayer
                     local char = player.Character
                     
@@ -207,43 +216,30 @@ local M_SmokeBombToggle = MainTab:Toggle({
                         local inventory = char:FindFirstChild("Inventory")
                         
                         if inventory then
-                            local sluts = {"Slot1", "Slot2", "Slot3", "Slot4"}
-                            local bombslut = nil
+                            local slots = {"Slot1", "Slot2", "Slot3", "Slot4"}
+                            local smokeBombSlot = nil
                             
-                            for _, slotName in ipairs(sluts) do
+                            for _, slotName in ipairs(slots) do
                                 local slot = inventory:FindFirstChild(slotName)
                                 if slot and slot.Value == "SmokeBomb" then
-                                    bombslut = slot
+                                    smokeBombSlot = slot
                                     break
                                 end
                             end
                             
-                            if bombslut then
-                                local eventsFolder = ReplicatedStorage:FindFirstChild("Events")
-                                if eventsFolder then
-                                    local itemEvent = eventsFolder:FindFirstChild("ItemEvent")
-                                    if itemEvent then
-                                        itemEvent:InvokeServer(char, bombslut)
-                                    end
-                                end
+                            if smokeBombSlot then
+                                local itemEvent = ReplicatedStorage:WaitForChild("Events"):WaitForChild("ItemEvent")
+                                itemEvent:InvokeServer(char, smokeBombSlot)
                             else
-                                local eventsFolder = ReplicatedStorage:FindFirstChild("Events")
-                                if eventsFolder then
-                                    local adminEvent = eventsFolder:FindFirstChild("AdminEvent")
-                                    if adminEvent then
-                                        adminEvent:FireServer("Item", "SmokeBomb")
-                                        task.wait(0.15)
-                                        
-                                        for _, slotName in ipairs(sluts) do
-                                            local slot = inventory:FindFirstChild(slotName)
-                                            if slot and slot.Value == "SmokeBomb" then
-                                                local itemEvent = eventsFolder:FindFirstChild("ItemEvent")
-                                                if itemEvent then
-                                                    itemEvent:InvokeServer(char, slot)
-                                                end
-                                                break
-                                            end
-                                        end
+                                AdminEvent:FireServer("Item", "SmokeBomb")
+                                task.wait(0.15)
+                                
+                                for _, slotName in ipairs(slots) do
+                                    local slot = inventory:FindFirstChild(slotName)
+                                    if slot and slot.Value == "SmokeBomb" then
+                                        local itemEvent = ReplicatedStorage:WaitForChild("Events"):WaitForChild("ItemEvent")
+                                        itemEvent:InvokeServer(char, slot)
+                                        break
                                     end
                                 end
                             end
@@ -264,7 +260,7 @@ local M_YattaWarning = MainTab:Paragraph({
     Desc = "The feature below CAN lag servers! Be cautious when using, does not work when elevator is closed.",
 })
 
-local stupidcandyspewer = false
+local CandyLoopRunning = false
 
 local M_CandyToggle = MainTab:Toggle({
     Title = "CANDY!! CANDY FOR ALL!",
@@ -274,12 +270,10 @@ local M_CandyToggle = MainTab:Toggle({
     Callback = function(state) 
         
         if not state then
-            stupidcandyspewer = false
+            CandyLoopRunning = false
             return
         end
         
-        local Players = game:GetService("Players")
-        local ReplicatedStorage = game:GetService("ReplicatedStorage")
         local localPlayer = Players.LocalPlayer
         
         local inGamePlayer = workspace.InGamePlayers:FindFirstChild(localPlayer.Name)
@@ -300,7 +294,6 @@ local M_CandyToggle = MainTab:Toggle({
                 Duration = 4.5,
                 Icon = "rbxassetid://134494635687464",
             })
-        M_CandyToggle.Value = false
             return
         end
         
@@ -308,14 +301,12 @@ local M_CandyToggle = MainTab:Toggle({
         local infiniteHealth = char:GetAttribute("InfiniteHealth")
         
         if not infiniteHealth or infiniteHealth == false then
-            local AdminEvent = ReplicatedStorage.Events.AdminEvent
             AdminEvent:FireServer("InfiniteHealth", localPlayer.Name)
         end
         
-        stupidcandyspewer = true
+        CandyLoopRunning = true
         task.spawn(function()
-            local AdminEvent = ReplicatedStorage.Events.AdminEvent
-            while stupidcandyspewer do
+            while CandyLoopRunning do
                 AdminEvent:FireServer("TriggerDamage")
                 task.wait(0.02)
             end
@@ -327,4 +318,171 @@ local PlayerTab = Window:Tab({
     Title = "Player",
     Icon = "users-round",
     Locked = false,
+})
+
+local selectedPlayer = nil
+
+local function getPlayerNames()
+    local names = {}
+    for _, plr in ipairs(Players:GetPlayers()) do
+        table.insert(names, plr.Name)
+    end
+    return names
+end
+
+local P_PlayerDropdown = PlayerTab:Dropdown({
+    Title = "Player Dropdown",
+    Desc = "Shows you a list of players you can use features on",
+    Values = getPlayerNames(),
+    Value = nil,
+    Multi = false,
+    AllowNone = true,
+    Callback = function(option) 
+        selectedPlayer = option
+    end
+})
+
+Players.PlayerAdded:Connect(function()
+    P_PlayerDropdown:SetValues(getPlayerNames())
+end)
+
+Players.PlayerRemoving:Connect(function()
+    P_PlayerDropdown:SetValues(getPlayerNames())
+end)
+
+local P_InfiniteStaminaButton = PlayerTab:Button({
+    Title = "Infinite Stamina",
+    Desc = "Gives infinite stamina to target",
+    Locked = false,
+    Callback = function()
+        if selectedPlayer then
+            AdminEvent:FireServer("InfiniteStamina", selectedPlayer)
+        end
+    end
+})
+
+local P_InfiniteHealth = PlayerTab:Button({
+    Title = "Infinite Health",
+    Desc = "Gives infinite health to target",
+    Locked = false,
+    Callback = function()
+        if selectedPlayer then
+            AdminEvent:FireServer("InfiniteHealth", selectedPlayer)
+        end
+    end
+})
+
+local P_Respawn = PlayerTab:Button({
+    Title = "Respawn",
+    Desc = "Respawns the targeted player",
+    Locked = false,
+    Callback = function()
+        if selectedPlayer then
+            AdminEvent:FireServer("Respawn", selectedPlayer)
+        end
+    end
+})
+-- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- --
+local MiscTab = Window:Tab({
+    Title = "Misc",
+    Icon = "puzzle",
+    Locked = false,
+})
+
+local ItemsFolder = game:GetService("ReplicatedStorage"):WaitForChild("Items")
+local LocalPlayer = game:GetService("Players").LocalPlayer
+
+local function formatName(name)
+    local formatted = name:gsub("(%l)(%u)", "%1 %2")
+    return formatted
+end
+
+local itemMapping = {}
+local itemNames = {}
+
+for _, item in ipairs(ItemsFolder:GetChildren()) do
+    if item:IsA("Model") and item.Name ~= "Tape" and item.Name ~= "Ornament" then
+        local displayName = formatName(item.Name)
+        itemMapping[displayName] = item.Name
+        table.insert(itemNames, displayName)
+    end
+end
+
+table.sort(itemNames)
+
+local selectedItem = itemNames[1] and itemMapping[itemNames[1]] or nil
+local autoGiveRunning = false
+
+local MSC_ItemDropdown = MiscTab:Dropdown({
+    Title = "Item Dropdown",
+    Desc = "Lists all items in game",
+    Values = itemNames,
+    Value = { itemNames[1] or "None" },
+    Multi = false,
+    AllowNone = true,
+    Callback = function(option) 
+        selectedItem = itemMapping[option]
+    end
+})
+
+local MSC_AutoGiveItem = MiscTab:Toggle({
+    Title = "Automatically get Item",
+    Desc = "Gives you the selected item anytime slot 1 is empty",
+    Type = "Toggle",
+    Value = false,
+    Callback = function(state) 
+        autoGiveRunning = state
+        
+        if state then
+            task.spawn(function()
+                while autoGiveRunning do
+                    local screenGui = LocalPlayer.PlayerGui:FindFirstChild("ScreenGui")
+                    local slot = screenGui and screenGui:FindFirstChild("Slot1")
+                    
+                    if slot and slot:FindFirstChild("ItemImage") and not slot.ItemImage.Visible then
+                        if selectedItem then
+                            AdminEvent:FireServer("Item", selectedItem)
+                        end
+                    end
+                    
+                    task.wait(0.1)
+                end
+            end)
+        end
+    end
+})
+
+MiscTab:Divider()
+
+local MSC_NoCooldownInfo = MiscTab:Paragraph({
+    Title = "Tiny Warning",
+    Desc = "It might spam that the cooldown was reset if your toon has a hold type of ability, sorry about that!",
+})
+
+local noCooldownRunning = false
+
+local MSC_NoCooldown = MiscTab:Toggle({
+    Title = "No Ability Cooldown",
+    Desc = "Stops ability cooldowns",
+    Type = "Toggle",
+    Value = false,
+    Callback = function(state) 
+        noCooldownRunning = state
+        
+        if state then
+            task.spawn(function()
+                while noCooldownRunning do
+                    local success, isVisible = pcall(function()
+                        return game.Players.LocalPlayer.PlayerGui.ScreenGui.Ability1.CooldownFrame.Visible
+                    end)
+                    
+                    if success and isVisible then
+                        AdminEvent:FireServer("ResetCooldown")
+                    end
+                    
+                    task.wait(0.1)
+                end
+            end)
+        end
+    end
 })
