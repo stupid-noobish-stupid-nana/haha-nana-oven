@@ -26,6 +26,7 @@ local Window = WindUI:CreateWindow({
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local AdminEvent = ReplicatedStorage:WaitForChild("Events"):WaitForChild("AdminEvent")
+local TextEvent = game:GetService("ReplicatedStorage").Events.TextEvent
 -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- --
 local SettingsTab = Window:Tab({
     Title = "Settings",
@@ -383,6 +384,54 @@ local P_Respawn = PlayerTab:Button({
     end
 })
 -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- --
+local TwistedTab = Window:Tab({
+    Title = "Twisted",
+    Icon = "heart-crack",
+    Locked = false,
+})
+
+local T_RandomInfo = TwistedTab:Paragraph({
+    Title = "Info",
+    Desc = "Most of these are just preset twisted spawns to try out.",
+})
+
+TwistedTab:Divider()
+
+local T_ChristmasDisaster = TwistedTab:Button({
+    Title = "Christmas Disaster",
+    Desc = "Queues spawns for all Christmas twisteds and selects a Christmas map",
+    Locked = false,
+    Callback = function()
+        AdminEvent:FireServer("QueueSpawn", "BobetteMonster", "guaranteed")
+        AdminEvent:FireServer("QueueSpawn", "GingerMonster", "guaranteed")
+        AdminEvent:FireServer("QueueSpawn", "CoalMonster", "guaranteed")
+        AdminEvent:FireServer("QueueSpawn", "RudieMonster", "guaranteed")
+        AdminEvent:FireServer("NextFloor", "ChristmasMap")
+        task.wait(0.15)
+        firesignal(TextEvent.OnClientEvent, "Queued: The Christmas Disaster")
+    end
+})
+
+local T_MainHorrors = TwistedTab:Button({
+    Title = "Main Horrors",
+    Desc = "Queues spawns for all Main twisteds",
+    Locked = false,
+    Callback = function()
+        AdminEvent:FireServer("QueueSpawn", "AstroMonster", "guaranteed")
+        AdminEvent:FireServer("QueueSpawn", "BassieMonster", "guaranteed")
+        AdminEvent:FireServer("QueueSpawn", "BobetteMonster", "guaranteed")
+        AdminEvent:FireServer("QueueSpawn", "GourdyMonster", "guaranteed")
+        AdminEvent:FireServer("QueueSpawn", "PebbleMonster", "guaranteed")
+        AdminEvent:FireServer("QueueSpawn", "ShellyMonster", "guaranteed")
+        AdminEvent:FireServer("QueueSpawn", "SproutMonster", "guaranteed")
+        AdminEvent:FireServer("QueueSpawn", "VeeMonster", "guaranteed")
+        task.wait(0.15)
+        firesignal(TextEvent.OnClientEvent, "Queued: Main Horrors")
+    end
+})
+
+
+-- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- --
 local MiscTab = Window:Tab({
     Title = "Misc",
     Icon = "puzzle",
@@ -411,7 +460,6 @@ end
 table.sort(itemNames)
 
 local selectedItem = itemNames[1] and itemMapping[itemNames[1]] or nil
-local autoGiveRunning = false
 
 local MSC_ItemDropdown = MiscTab:Dropdown({
     Title = "Item Dropdown",
@@ -425,6 +473,9 @@ local MSC_ItemDropdown = MiscTab:Dropdown({
     end
 })
 
+local autoGiveRunning = false
+local pendingGive = false
+
 local MSC_AutoGiveItem = MiscTab:Toggle({
     Title = "Automatically get Item",
     Desc = "Gives you the selected item anytime slot 1 is empty",
@@ -436,16 +487,23 @@ local MSC_AutoGiveItem = MiscTab:Toggle({
         if state then
             task.spawn(function()
                 while autoGiveRunning do
-                    local screenGui = LocalPlayer.PlayerGui:FindFirstChild("ScreenGui")
-                    local slot = screenGui and screenGui:FindFirstChild("Slot1")
+                    local char = LocalPlayer.Character
+                    local inventory = char and char:FindFirstChild("Inventory")
+                    local slot = inventory and inventory:FindFirstChild("Slot1")
+                    local value = slot and slot.Value
+                    local isEmpty = not value or value == "" or value == "None"
                     
-                    if slot and slot:FindFirstChild("ItemImage") and not slot.ItemImage.Visible then
-                        if selectedItem then
-                            AdminEvent:FireServer("Item", selectedItem)
-                        end
+                    if isEmpty and selectedItem and not pendingGive then
+                        pendingGive = true
+                        AdminEvent:FireServer("Item", selectedItem)
+                        
+                        task.spawn(function()
+                            task.wait(0.15)
+                            pendingGive = false
+                        end)
                     end
                     
-                    task.wait(0.1)
+                    task.wait(0.05)
                 end
             end)
         end
@@ -456,33 +514,14 @@ MiscTab:Divider()
 
 local MSC_NoCooldownInfo = MiscTab:Paragraph({
     Title = "Tiny Warning",
-    Desc = "It might spam that the cooldown was reset if your toon has a hold type of ability, sorry about that!",
+    Desc = "No cooldown does not stay when you become a new toon, you will need to hit the button again when respawning / becoming another toon.",
 })
 
-local noCooldownRunning = false
-
-local MSC_NoCooldown = MiscTab:Toggle({
+local MSC_NoCooldown = MiscTab:Button({
     Title = "No Ability Cooldown",
     Desc = "Stops ability cooldowns",
-    Type = "Toggle",
-    Value = false,
-    Callback = function(state) 
-        noCooldownRunning = state
-        
-        if state then
-            task.spawn(function()
-                while noCooldownRunning do
-                    local success, isVisible = pcall(function()
-                        return game.Players.LocalPlayer.PlayerGui.ScreenGui.Ability1.CooldownFrame.Visible
-                    end)
-                    
-                    if success and isVisible then
-                        AdminEvent:FireServer("ResetCooldown")
-                    end
-                    
-                    task.wait(0.1)
-                end
-            end)
-        end
+    Locked = false,
+    Callback = function() 
+        AdminEvent:FireServer("ResetCooldown")
     end
 })
