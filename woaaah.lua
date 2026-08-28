@@ -321,6 +321,7 @@ local PlayerTab = Window:Tab({
     Locked = false,
 })
 
+local Players = game:GetService("Players")
 local selectedPlayer = nil
 
 local function getPlayerNames()
@@ -344,11 +345,11 @@ local P_PlayerDropdown = PlayerTab:Dropdown({
 })
 
 Players.PlayerAdded:Connect(function()
-    P_PlayerDropdown:SetValues(getPlayerNames())
+    P_PlayerDropdown:Refresh(getPlayerNames())
 end)
 
 Players.PlayerRemoving:Connect(function()
-    P_PlayerDropdown:SetValues(getPlayerNames())
+    P_PlayerDropdown:Refresh(getPlayerNames())
 end)
 
 local P_InfiniteStaminaButton = PlayerTab:Button({
